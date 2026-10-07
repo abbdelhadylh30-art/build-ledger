@@ -1,5 +1,11 @@
 import type { Project } from '@/lib/projects'
 
+// Bump this whenever SEED_PROJECTS changes (new repos, updated links).
+// The app compares it against a localStorage flag and runs a one-time
+// portfolio sync per version — this is how existing installs (e.g. someone
+// upgrading from v1.4 with the old demo data) receive the GitHub portfolio.
+export const PORTFOLIO_SYNC_VERSION = '1'
+
 // Real portfolio data — every repository on github.com/abbdelhadylh30-art,
 // seeded on first launch so the ledger starts pre-filled with the user's
 // actual projects, repo links, and live deployment URLs.

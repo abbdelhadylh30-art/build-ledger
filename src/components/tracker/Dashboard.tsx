@@ -22,7 +22,7 @@ import { STORAGE_LOCATIONS, CLIENT_STATUSES, getLocationMeta, getStatusMeta } fr
 import { PLATFORMS, getCampaignStatusMeta, getPlatformMeta, getPostStatusMeta, toCalendarDate } from '@/lib/marketing'
 import { CLIENT_STAGES, getStageMeta, formatValue, isWon, isLost } from '@/lib/clients'
 import { timeAgo } from '@/lib/time'
-import { SEED_PROJECTS } from '@/lib/seed-projects'
+import { SEED_PROJECTS, PORTFOLIO_SYNC_VERSION } from '@/lib/seed-projects'
 import { Button } from '@/components/ui/button'
 
 interface StatCardProps {
@@ -106,10 +106,13 @@ export function Dashboard() {
   const campaigns = useMarketingStore((s) => s.campaigns)
   const posts = useMarketingStore((s) => s.posts)
   const clients = useClientsStore((s) => s.clients)
-  const seedIfEmpty = useProjectsStore((s) => s.seedIfEmpty)
+  const syncGitHubProjects = useProjectsStore((s) => s.syncGitHubProjects)
 
   const handleRestoreSamples = () => {
-    seedIfEmpty(SEED_PROJECTS)
+    // Sync (not seedIfEmpty) so this also works on installs that already
+    // have data — e.g. upgrading from v1.4 with the old demo projects.
+    syncGitHubProjects(SEED_PROJECTS)
+    localStorage.setItem('build-ledger-portfolio-sync', PORTFOLIO_SYNC_VERSION)
   }
 
   const stats = useMemo(() => selectStats(projects), [projects])

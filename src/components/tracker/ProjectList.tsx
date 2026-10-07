@@ -42,6 +42,7 @@ interface ProjectListProps {
   onEdit: (p: Project) => void
   onTogglePortfolio: (id: string) => void
   onOpenProject: (p: Project) => void
+  onReloadGitHub: () => void
 }
 
 export function ProjectList({
@@ -59,6 +60,7 @@ export function ProjectList({
   onEdit,
   onTogglePortfolio,
   onOpenProject,
+  onReloadGitHub,
 }: ProjectListProps) {
   const [notesOpenId, setNotesOpenId] = useState<string | null>(null)
 
@@ -140,9 +142,21 @@ export function ProjectList({
         </div>
       </div>
 
-      {/* Count */}
-      <div className="text-xs text-white/50">
-        Showing {projects.length} project{projects.length === 1 ? '' : 's'}
+      {/* Count + GitHub portfolio reload */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-xs text-white/50">
+          Showing {projects.length} project{projects.length === 1 ? '' : 's'}
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onReloadGitHub}
+          title="Add or refresh every repository from github.com/abbdelhadylh30-art"
+          className="h-8 border-white/10 bg-white/5 text-white/80 transition hover:border-violet-400/40 hover:bg-violet-500/10 hover:text-white active:scale-95"
+        >
+          <Github className="mr-1.5 h-3.5 w-3.5" />
+          Reload my GitHub projects
+        </Button>
       </div>
 
       {/* Grid */}

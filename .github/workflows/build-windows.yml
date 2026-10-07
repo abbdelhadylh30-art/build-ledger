@@ -48,7 +48,11 @@ jobs:
 
             Portfolio & launcher for the Stackmint suite — preloaded with the full GitHub portfolio (16 repositories with repo and live links, including deutsch.abdelhadygabriel.me).
 
+            What's new in 1.5.1:
+            - Upgrading from an older version now automatically loads all 16 GitHub repositories into the Projects tab (old demo projects are removed, your own projects are kept).
+            - New "Reload my GitHub projects" button in the Projects tab — add or refresh the portfolio at any time.
+
             Download `Stackmint.Studio_*.exe` (NSIS installer) or `Stackmint.Studio_*.msi` (MSI installer) below.
-            Double-click to install — Windows 10/11 with WebView2 (preinstalled on most systems).
+            Double-click to install — Windows 10/11 with WebView2 (preinstalled on most systems). Installing over an older version keeps your data and brings in the portfolio.
           releaseDraft: false
           prerelease: false

@@ -24,7 +24,7 @@ import { OnboardingDialog } from './OnboardingDialog'
 import { useProjectsStore } from '@/store/projects-store'
 import { useMarketingStore } from '@/store/marketing-store'
 import { useClientsStore } from '@/store/clients-store'
-import { SEED_PROJECTS } from '@/lib/seed-projects'
+import { SEED_PROJECTS, PORTFOLIO_SYNC_VERSION } from '@/lib/seed-projects'
 import { parseImportPayload, type ImportPayload } from '@/lib/import'
 import type { Project, StorageLocation, ClientStatus } from '@/lib/projects'
 import type { Campaign, Post, CampaignStatus } from '@/lib/marketing'
@@ -41,6 +41,7 @@ export function TrackerApp() {
   const deleteProject = useProjectsStore((s) => s.deleteProject)
   const togglePortfolio = useProjectsStore((s) => s.togglePortfolio)
   const seedIfEmpty = useProjectsStore((s) => s.seedIfEmpty)
+  const syncGitHubProjects = useProjectsStore((s) => s.syncGitHubProjects)
   const clearAll = useProjectsStore((s) => s.clearAll)
 
   const campaigns = useMarketingStore((s) => s.campaigns)
@@ -120,6 +121,10 @@ export function TrackerApp() {
   // Seed sample data ONLY on a true first visit (no persisted keys yet).
   // Checking localStorage key existence (not store length) means a user who
   // ran "Clear all" stays empty across reloads instead of seeds returning.
+  // For everyone else (e.g. upgrading from v1.4 with the old demo data), a
+  // one-time-per-version portfolio sync upserts the full GitHub portfolio:
+  // legacy demo projects are removed, missing repos are added, existing repo
+  // entries are refreshed — user-created projects are never touched.
   // Also surface the first-visit onboarding dialog once per browser.
   useEffect(() => {
     const firstVisit =
@@ -130,6 +135,10 @@ export function TrackerApp() {
       // Real portfolio data: every GitHub repo with repo + live links.
       // Campaigns/clients start empty — they are the user's own data to add.
       seedIfEmpty(SEED_PROJECTS)
+      localStorage.setItem('build-ledger-portfolio-sync', PORTFOLIO_SYNC_VERSION)
+    } else if (localStorage.getItem('build-ledger-portfolio-sync') !== PORTFOLIO_SYNC_VERSION) {
+      syncGitHubProjects(SEED_PROJECTS)
+      localStorage.setItem('build-ledger-portfolio-sync', PORTFOLIO_SYNC_VERSION)
     }
     // Defer to rAF so the setState is NOT called synchronously inside the
     // effect body (avoids the react-hooks/set-state-in-effect cascading
@@ -139,6 +148,17 @@ export function TrackerApp() {
       return () => cancelAnimationFrame(raf)
     }
   }, [])
+
+  const handleReloadGitHubProjects = () => {
+    const result = syncGitHubProjects(SEED_PROJECTS)
+    localStorage.setItem('build-ledger-portfolio-sync', PORTFOLIO_SYNC_VERSION)
+    toast({
+      title: 'GitHub portfolio synced',
+      description: `${result.added + result.updated} projects from github.com/abbdelhadylh30-art${
+        result.removedLegacy > 0 ? ` — ${result.removedLegacy} old demo project${result.removedLegacy === 1 ? '' : 's'} removed` : ''
+      }.`,
+    })
+  }
 
   const handleDismissOnboarding = () => {
     localStorage.setItem('build-ledger-onboarded', '1')
@@ -641,6 +661,7 @@ export function TrackerApp() {
             onEdit={handleEditProject}
             onTogglePortfolio={togglePortfolio}
             onOpenProject={handleOpenProject}
+            onReloadGitHub={handleReloadGitHubProjects}
           />
         )}
         {tab === 'campaigns' && (
