@@ -187,7 +187,7 @@ This means:
 - **Activity timeline** — merged feed of project / campaign / post / client events with per-entity filter chips
 - **Command palette** (⌘K) — global search across all entity types + quick actions (navigate / create / edit / export)
 - **Keyboard-first** — `n` creates per tab, `/` focuses search, `Esc` closes overlay chain, `?` opens shortcuts reference
-- **Onboarding dialog** on first visit with sample data seeding (6 projects, 6 clients across all stages, 4 campaigns, 16 posts)
+- **Onboarding dialog** on first visit, with the ledger pre-seeded from the owner's real GitHub portfolio (16 repositories with repo and live links)
 - **Local-first**: all data in localStorage — no backend, no internet required
 - **PWA**: installable from any modern browser
 - **Tauri**: ships as a real native Windows .exe
@@ -248,9 +248,9 @@ build-ledger/
 
 ## Customizing
 
-### Change sample seed data
+### Change the pre-seeded portfolio data
 
-Edit `src/lib/seed-projects.ts`. Once you create or edit any project, the seed is no longer applied.
+The app seeds itself from the owner's real GitHub portfolio on first launch. Edit `src/lib/seed-projects.ts` (one entry per repository). Once you create or edit any project, the seed is no longer applied — use the dashboard's "Reload my GitHub projects" button to restore it if you clear your data.
 
 ### Add new AI tool options
 

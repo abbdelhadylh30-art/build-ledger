@@ -46,9 +46,9 @@ jobs:
           releaseBody: |
             ## Stackmint Studio ${{ github.ref_name }}
 
-            Portfolio & launcher for the Stackmint suite (Build Ledger, Pulse Chat, custom development).
+            Portfolio & launcher for the Stackmint suite — preloaded with the full GitHub portfolio (16 repositories with repo and live links, including deutsch.abdelhadygabriel.me).
 
-            Download `Stackmint-Studio_*.exe` (NSIS installer) or `Stackmint-Studio_*.msi` (MSI installer) below.
+            Download `Stackmint.Studio_*.exe` (NSIS installer) or `Stackmint.Studio_*.msi` (MSI installer) below.
             Double-click to install — Windows 10/11 with WebView2 (preinstalled on most systems).
           releaseDraft: false
           prerelease: false

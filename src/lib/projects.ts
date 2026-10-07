@@ -33,6 +33,7 @@ export const CLIENT_STATUSES: { value: ClientStatus; label: string; color: strin
 ]
 
 export const AI_OPTIONS = [
+  'Z.ai',
   'Claude',
   'GPT-5',
   'Cursor',

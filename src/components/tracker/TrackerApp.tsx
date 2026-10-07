@@ -25,8 +25,6 @@ import { useProjectsStore } from '@/store/projects-store'
 import { useMarketingStore } from '@/store/marketing-store'
 import { useClientsStore } from '@/store/clients-store'
 import { SEED_PROJECTS } from '@/lib/seed-projects'
-import { SEED_CAMPAIGNS, SEED_POSTS } from '@/lib/seed-marketing'
-import { SEED_CLIENTS } from '@/lib/seed-clients'
 import { parseImportPayload, type ImportPayload } from '@/lib/import'
 import type { Project, StorageLocation, ClientStatus } from '@/lib/projects'
 import type { Campaign, Post, CampaignStatus } from '@/lib/marketing'
@@ -54,7 +52,6 @@ export function TrackerApp() {
   const updatePost = useMarketingStore((s) => s.updatePost)
   const deletePost = useMarketingStore((s) => s.deletePost)
   const movePost = useMarketingStore((s) => s.movePost)
-  const seedMarketingIfEmpty = useMarketingStore((s) => s.seedIfEmpty)
   const importProjects = useProjectsStore((s) => s.importData)
   const importMarketing = useMarketingStore((s) => s.importData)
   const clearMarketing = useMarketingStore((s) => s.clearAll)
@@ -67,7 +64,6 @@ export function TrackerApp() {
   const addCommunication = useClientsStore((s) => s.addCommunication)
   const deleteCommunication = useClientsStore((s) => s.deleteCommunication)
   const linkProjectToClient = useClientsStore((s) => s.linkProject)
-  const seedClientsIfEmpty = useClientsStore((s) => s.seedIfEmpty)
   const importClients = useClientsStore((s) => s.importData)
   const clearClients = useClientsStore((s) => s.clearAll)
 
@@ -131,9 +127,9 @@ export function TrackerApp() {
       !localStorage.getItem('build-ledger-marketing-v1') &&
       !localStorage.getItem('build-ledger-clients-v1')
     if (firstVisit) {
+      // Real portfolio data: every GitHub repo with repo + live links.
+      // Campaigns/clients start empty — they are the user's own data to add.
       seedIfEmpty(SEED_PROJECTS)
-      seedMarketingIfEmpty(SEED_CAMPAIGNS, SEED_POSTS)
-      seedClientsIfEmpty(SEED_CLIENTS)
     }
     // Defer to rAF so the setState is NOT called synchronously inside the
     // effect body (avoids the react-hooks/set-state-in-effect cascading

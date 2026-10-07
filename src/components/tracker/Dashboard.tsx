@@ -23,8 +23,6 @@ import { PLATFORMS, getCampaignStatusMeta, getPlatformMeta, getPostStatusMeta, t
 import { CLIENT_STAGES, getStageMeta, formatValue, isWon, isLost } from '@/lib/clients'
 import { timeAgo } from '@/lib/time'
 import { SEED_PROJECTS } from '@/lib/seed-projects'
-import { SEED_CAMPAIGNS, SEED_POSTS } from '@/lib/seed-marketing'
-import { SEED_CLIENTS } from '@/lib/seed-clients'
 import { Button } from '@/components/ui/button'
 
 interface StatCardProps {
@@ -109,13 +107,9 @@ export function Dashboard() {
   const posts = useMarketingStore((s) => s.posts)
   const clients = useClientsStore((s) => s.clients)
   const seedIfEmpty = useProjectsStore((s) => s.seedIfEmpty)
-  const seedMarketingIfEmpty = useMarketingStore((s) => s.seedIfEmpty)
-  const seedClientsIfEmpty = useClientsStore((s) => s.seedIfEmpty)
 
   const handleRestoreSamples = () => {
     seedIfEmpty(SEED_PROJECTS)
-    seedMarketingIfEmpty(SEED_CAMPAIGNS, SEED_POSTS)
-    seedClientsIfEmpty(SEED_CLIENTS)
   }
 
   const stats = useMemo(() => selectStats(projects), [projects])
@@ -291,9 +285,9 @@ export function Dashboard() {
         <motion.div
           animate={{ y: [0, -6, 0] }}
           transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-          className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 text-3xl"
+          className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 text-violet-300"
         >
-          📊
+          <FolderKanban className="h-8 w-8" aria-hidden="true" />
         </motion.div>
         <div className="text-base font-medium text-white/80">No data yet</div>
         <div className="mt-1 text-sm text-white/50">
@@ -305,7 +299,7 @@ export function Dashboard() {
             className="bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-md shadow-violet-500/30 hover:shadow-lg hover:shadow-violet-500/40 active:scale-95"
           >
             <Sparkles className="mr-1.5 h-4 w-4" />
-            Restore sample data
+            Reload my GitHub projects
           </Button>
           <span className="text-[11px] text-white/30">
             or press <kbd className="rounded border border-white/10 bg-white/5 px-1 py-0.5 font-mono text-[10px] text-white/50">n</kbd> to create your first item
