@@ -1,5 +1,5 @@
 // Lead records for all three outreach tracks, bundled at build time.
-// Source data lives in src/data/leads.json (EGY 250 · GUL 20 · CAD 150).
+// Source data lives in src/data/leads.json (EGY 24 gyms · GUL 20 · CAD 150).
 // Per-lead user state (status/notes/timestamps) lives in the leads store,
 // keyed by id — the JSON itself is immutable seed data.
 
@@ -22,12 +22,12 @@ export interface Lead {
   loc: string
   city: string
   area: string
-  channelType: 'whatsapp' | 'page' | 'tel'
+  channelType: 'whatsapp' | 'page' | 'tel' | 'instagram' | 'verify'
   channelUrl: string
   phone?: string
   source?: string
   handle?: string
-  priority: 'A' | 'B' | 'C'
+  priority: 'S' | 'A' | 'B' | 'C'
   sendDay: string
   rating?: number
   reviews?: number
@@ -38,6 +38,7 @@ export interface Lead {
   fu5?: string
   weak?: string
   attack?: string
+  signals?: string
   presence?: string
   ads?: LeadAd
   score?: number

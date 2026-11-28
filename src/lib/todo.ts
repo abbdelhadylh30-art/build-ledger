@@ -1,21 +1,21 @@
 // Daily campaign plan: maps the real calendar date to each track's
 // campaign day, then derives what must be done today.
-// Start dates are the agreed staggered launch:
-//   EGY sends Saturday (Nov 28) · GUL Sunday (Nov 29) · CAD Monday (Nov 30).
+// Start dates follow the sprint plan:
+//   EGY gym sprint Day 1 = Sun Nov 29 · GUL Sunday (Nov 29) · CAD Monday (Nov 30).
 
 import { LEADS, type Lead, type Track } from './leads'
 
 export const CAMPAIGN_START: Record<Track, string> = {
-  EGY: '2026-11-28',
+  EGY: '2026-11-29',
   GUL: '2026-11-29',
   CAD: '2026-11-30',
 }
 
 export const TRACK_PLAN: Record<Track, { label: string; window: string; windowHint: string }> = {
   EGY: {
-    label: 'Egypt',
+    label: 'Egypt · Gym sprint',
     window: '10:00–12:00 Cairo',
-    windowHint: 'Vendors work Saturday — events tonight, phone in hand.',
+    windowHint: 'Owners check WhatsApp between classes — January Rescue is the hook. 12 S/A openers Day 3, 8 B openers Day 7.',
   },
   GUL: {
     label: 'Gulf',
@@ -76,15 +76,12 @@ export interface CheckItem {
 }
 
 // Standing checklists. Send lists run whenever the track is active;
-// prep lists run before launch day.
+// prep lists run before launch day. EGY runs on the 10-day sprint missions.
 const SEND_CHECKS: Record<Track, CheckItem[]> = {
   EGY: [
-    { id: 'egy-review', label: '30-sec review per lead: eye icon opens their work — name one real detail (dead page → mark ✗, fall back to Google)' },
-    { id: 'egy-opens', label: 'Send openers one by one — copy from row, paste in WhatsApp/page DM' },
-    { id: 'egy-demo', label: 'Demo link goes with every message (demos.abdelhadygabriel.me)' },
-    { id: 'egy-marksent', label: 'Mark each lead Sent the moment it goes out' },
-    { id: 'egy-replies', label: 'Replies → Replied + note the ask (price = price-reply script in row)' },
-    { id: 'egy-log', label: 'Dead numbers / dead page + no other channel → Dead, so the pool stays honest' },
+    { id: 'egy-sweep', label: 'Hunt new gyms: Maps / Ad Library / IG-bio sweeps — log into the sprint file' },
+    { id: 'egy-inbox', label: 'Reply to every open thread — 5-minute rule' },
+    { id: 'egy-log', label: 'Dead numbers / closed gyms → Dead; RED signals → note + move on' },
   ],
   GUL: [
     { id: 'gul-flavor', label: 'Soften openers to the country flavor (Saudi / Emarati / Kuwaiti)' },
@@ -102,8 +99,10 @@ const SEND_CHECKS: Record<Track, CheckItem[]> = {
 
 const PREP_CHECKS: Record<Track, CheckItem[]> = {
   EGY: [
-    { id: 'egyp-leadlist', label: 'Review today’s lead list in Leads tab (names, cities, priorities)' },
-    { id: 'egyp-demo', label: 'Demo hub loads on your phone before the window opens' },
+    { id: 'egyp-review', label: 'Review the 24 gym leads in Leads tab — S/A first: tap every contact link before Day 3' },
+    { id: 'egyp-rules', label: 'Re-read the 5 MUSTs + RED signals — franchises (Gold’s, UFC Gym…) skip on sight' },
+    { id: 'egyp-verify', label: '9 verify-first leads: pull real numbers/pages from Maps into row Notes' },
+    { id: 'egyp-demo', label: 'Fitness House proof (abdelhadygabriel.me) + demos hub load on your phone' },
   ],
   GUL: [
     { id: 'gulp-review', label: 'Open each IG portfolio (eye icon on the row) — pick one recent post per lead to mention' },
@@ -120,13 +119,81 @@ const PREP_CHECKS: Record<Track, CheckItem[]> = {
   ],
 }
 
+// The 10-day gym sprint, day by day (Sprint Plan sheet). EGY shows the
+// current day's mission; leads due that day appear in the due list below.
+const EGY_DAY_MISSIONS: Record<number, CheckItem[]> = {
+  1: [
+    { id: 'egy1-wa', label: 'WhatsApp status + 30 personal messages announcing the January Rescue offer for gyms' },
+    { id: 'egy1-post', label: 'Post FB/LinkedIn with the Fitness House proof link (abdelhadygabriel.me)' },
+    { id: 'egy1-contacts', label: 'Message 5 gym-owner-adjacent contacts' },
+    { id: 'egy1-prep', label: 'Prep the audit template + screen-recording setup' },
+    { id: 'egy1-target', label: 'Target: 5 replies · 2 calls booked' },
+  ],
+  2: [
+    { id: 'egy2-maps', label: 'Maps sweep: gym / fitness / كروس فيت / يوغا / ملاكمة — Maadi, Nasr City, Heliopolis, New Cairo' },
+    { id: 'egy2-filter', label: 'Qualified = no Website button on Maps / FB-only / IG bio without a link' },
+    { id: 'egy2-log', label: 'Log ~100 gyms, ~40 qualified into the sprint file' },
+  ],
+  3: [
+    { id: 'egy3-wave', label: 'Send the 12 S+A openers below — personalize ONE line each (the sprint rule)' },
+    { id: 'egy3-ig', label: 'DM 10 IG studios without site links — script #3, keep it short' },
+    { id: 'egy3-ads', label: 'Before sending: confirm ad budget in the row’s Ad Library link' },
+    { id: 'egy3-groups', label: 'Join 10 FB fitness/business groups' },
+    { id: 'egy3-target', label: 'Target: 50 sent · 8+ replies' },
+  ],
+  4: [
+    { id: 'egy4-audits', label: 'Record 5 free 3-min video audits for repliers (3 gaps + fix preview)' },
+    { id: 'egy4-bump', label: 'Bump #1 (fu2 in row) to Day-3 non-responders' },
+    { id: 'egy4-calls', label: 'Push bookings for tomorrow’s calls' },
+  ],
+  5: [
+    { id: 'egy5-mostaql', label: '5 Mostaql proposals (gym site / booking keywords)' },
+    { id: 'egy5-khamsat', label: '3 Khamsat gigs live: gym landing 72h / WP speed fix / GBP setup' },
+    { id: 'egy5-profile', label: 'Tune portfolio headline to gyms' },
+  ],
+  6: [
+    { id: 'egy6-inbox', label: 'Inbox zero — reply to everything' },
+    { id: 'egy6-fu', label: '20 follow-ups; schedule Sat–Mon calls' },
+    { id: 'egy6-rest', label: 'Rest 50% of the day — no burnout' },
+  ],
+  7: [
+    { id: 'egy7-wave', label: 'Send the 8 B openers below + hunt-list top-ups' },
+    { id: 'egy7-partners', label: 'DM 10 partners (photographers, supplement shops, nutrition coaches, print shops): 10% referral' },
+    { id: 'egy7-value', label: 'Post value content in 3 FB groups (script #11)' },
+  ],
+  8: [
+    { id: 'egy8-bump', label: 'Bump #2 (fu5 in row): January-schedules angle to all non-responders' },
+    { id: 'egy8-audits', label: 'Send 3 more audits' },
+    { id: 'egy8-proposals', label: 'Written proposals with 48h validity to warm leads' },
+  ],
+  9: [
+    { id: 'egy9-calls', label: 'Run all booked calls' },
+    { id: 'egy9-ladder', label: 'Pitch ladder: EGP 4,900 / 17,450 / 32,450' },
+    { id: 'egy9-deposit', label: 'Collect 50% deposits — Vodafone Cash / InstaPay' },
+    { id: 'egy9-deadline', label: '‘First 3 gyms’ pricing deadline tonight' },
+  ],
+  10: [
+    { id: 'egy10-metrics', label: 'Fill pipeline metrics vs funnel targets' },
+    { id: 'egy10-referral', label: 'Ask every client for 1 referral' },
+    { id: 'egy10-retainer', label: 'Offer EGP 600–1,200/mo retainer to all closed clients' },
+    { id: 'egy10-plan', label: 'Plan week 3–4: new districts + Alexandria (C leads unlock Day 12)' },
+  ],
+}
+
 export function checklistFor(track: Track, d: Date): { active: boolean; day: number | null; items: CheckItem[] } {
   const day = campaignDay(track, d)
   if (day === null) return { active: false, day: null, items: PREP_CHECKS[track] }
-  const items = [...SEND_CHECKS[track]]
-  if (track === 'EGY' && day >= 2) {
-    items.unshift({ id: `egy-fu2-${day}`, label: 'Day-1 sends with no reply → FU2 follow-up text (copy from row)' })
+  if (track === 'EGY') {
+    const items = [...(EGY_DAY_MISSIONS[day] ?? SEND_CHECKS.EGY)]
+    if (day === 4) {
+      items.unshift({ id: 'egy-fu2-4', label: 'Day-3 openers with no reply → bump #1 (fu2 text in row)' })
+    }
+    if (day === 8) {
+      items.unshift({ id: 'egy-fu5-8', label: 'All non-responders → bump #2 (fu5 text in row): January-schedules angle' })
+    }
+    return { active: true, day, items }
   }
+  const items = [...SEND_CHECKS[track]]
   if (track === 'GUL' && day >= 2) {
     items.unshift({ id: `gul-fu2-${day}`, label: 'Day-1 sends with no reply → FU2 follow-up text (copy from row)' })
   }

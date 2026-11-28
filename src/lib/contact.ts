@@ -6,7 +6,7 @@
 import type { Lead } from './leads'
 
 export interface WorkLink {
-  kind: 'page' | 'instagram' | 'maps' | 'google'
+  kind: 'page' | 'instagram' | 'maps' | 'google' | 'source'
   label: string
   href: string
   hint?: string
@@ -17,12 +17,18 @@ export interface WorkLink {
 export type DeadFn = (kind: string) => boolean
 
 // IG handle: stored for GUL, embedded in the name for some EGY leads
-// ("Vibes Photography (@ydvibes)").
+// ("Vibes Photography (@ydvibes)"), or the IG profile IS the channel URL.
 export function igHandle(l: Lead): string | null {
   if (l.handle) return l.handle
+  if (l.channelType === 'instagram' && l.channelUrl.includes('instagram.com')) {
+    return l.channelUrl.replace(/\/$/, '').split('instagram.com/')[1] || null
+  }
   const m = /\(@([^)\s]+)\)?/.exec(l.name)
   return m ? m[1] : null
 }
+
+// Directory/listing hosts captured as research sources, not owned web work.
+const SOURCE_HOSTS = ['buy.com.eg', 'cairogyms.com', 'crossfit.com', 'yellowpages.com.eg']
 
 // FB page links captured from search are often deep permalinks (/videos/…,
 // /posts/…) that rot fast — the page root survives when the permalink dies.
@@ -59,10 +65,37 @@ export function workLinks(l: Lead, isDead?: DeadFn): WorkLink[] {
     out.push({
       kind: 'instagram',
       label: `Instagram @${handle}`,
-      href: `https://instagram.com/${handle}`,
+      href: l.channelType === 'instagram' ? l.channelUrl : `https://instagram.com/${handle}`,
       hint: 'Portfolio lives in the grid — open it, mention one recent post in your opener.',
       dead: dead('instagram'),
     })
+  }
+
+  // Verify-first leads (gym sprint B/C batch): no contact captured yet —
+  // Maps IS the task, plus the listing they were researched from.
+  if (l.channelType === 'verify') {
+    out.push({
+      kind: 'maps',
+      label: 'Find on Maps',
+      href: `https://www.google.com/maps/search/${q}`,
+      hint: 'No contact captured yet — pull their real page/number here, log it in Notes, then reach out.',
+      dead: dead('maps'),
+    })
+    if (l.channelUrl) {
+      let host = ''
+      try {
+        host = new URL(l.channelUrl).hostname.replace(/^www\./, '')
+      } catch {
+        /* keep empty */
+      }
+      out.push({
+        kind: 'source',
+        label: SOURCE_HOSTS.includes(host) ? 'Source listing' : 'Their website',
+        href: l.channelUrl,
+        hint: 'Where this lead was researched — verify website status before pitching.',
+        dead: dead('source'),
+      })
+    }
   }
 
   if (l.track === 'CAD') {
@@ -73,7 +106,7 @@ export function workLinks(l: Lead, isDead?: DeadFn): WorkLink[] {
       hint: `Their storefront: reviews, photos, response time${l.rating != null ? ` — ${l.rating}★ from ${l.reviews} reviews` : ''}.`,
       dead: dead('maps'),
     })
-  } else {
+  } else if (l.channelType !== 'verify') {
     out.push({ kind: 'maps', label: 'Maps', href: `https://www.google.com/maps/search/${q}`, dead: dead('maps') })
   }
 
@@ -82,7 +115,7 @@ export function workLinks(l: Lead, isDead?: DeadFn): WorkLink[] {
   return out.sort((a, b) => Number(!!a.dead) - Number(!!b.dead))
 }
 
-export type ChannelKind = 'whatsapp' | 'messenger' | 'instagram' | 'call' | 'sms'
+export type ChannelKind = 'whatsapp' | 'messenger' | 'instagram' | 'call' | 'sms' | 'maps'
 
 export interface ContactChannel {
   kind: ChannelKind
@@ -111,6 +144,7 @@ export function contactPlan(l: Lead, isDead?: DeadFn): ContactChannel[] {
 
   const wa = waDigits(l.phone, l.channelUrl)
   const handle = igHandle(l)
+  const q = encodeURIComponent(`${l.name} ${l.city}`)
 
   if (l.channelType === 'whatsapp' && wa) {
     push({
@@ -121,7 +155,29 @@ export function contactPlan(l: Lead, isDead?: DeadFn): ContactChannel[] {
       why:
         l.track === 'GUL'
           ? 'Gulf business runs on WhatsApp — fastest replies, and the opener lands pre-typed.'
-          : 'Egyptian vendors live on WhatsApp — fastest replies, voice notes welcome once they answer.',
+          : 'Gym owners live on WhatsApp — fastest replies, and the opener lands pre-typed.',
+      primary: true,
+    })
+  }
+
+  // IG-only studios (no phone captured): the short DM script is the opener.
+  if (l.channelType === 'instagram' && handle) {
+    push({
+      kind: 'instagram',
+      label: 'Instagram DM',
+      href: `https://ig.me/m/${handle}`,
+      why: 'DM-only studio — keep it short: one specific detail + one question (script #3).',
+      primary: true,
+    })
+  }
+
+  // Verify-first batch: finding their real contact IS today's action.
+  if (l.channelType === 'verify') {
+    push({
+      kind: 'maps',
+      label: 'Find on Maps',
+      href: `https://www.google.com/maps/search/${q}`,
+      why: 'No number captured yet — pull their real page/number from Maps, log it in Notes, then reach out.',
       primary: true,
     })
   }

@@ -12,6 +12,7 @@ import {
   Eye,
   Instagram,
   Smartphone,
+  MapPin,
   Copy,
   ChevronDown,
   ChevronUp,
@@ -52,6 +53,7 @@ export type TrackFilter = 'all' | Track
 type StatusFilter = 'all' | LeadStatus
 
 const PRIORITY_STYLES: Record<string, string> = {
+  S: 'bg-rose-500/15 text-rose-300',
   A: 'bg-violet-500/15 text-violet-300',
   B: 'bg-white/10 text-white/60',
   C: 'bg-white/5 text-white/40',
@@ -326,13 +328,27 @@ export function LeadsView({
                       href={l.channelUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      title={l.channelType === 'whatsapp' ? 'Open WhatsApp' : l.channelType === 'tel' ? 'Call' : 'Open page'}
+                      title={
+                        l.channelType === 'whatsapp'
+                          ? 'Open WhatsApp'
+                          : l.channelType === 'tel'
+                            ? 'Call'
+                            : l.channelType === 'instagram'
+                              ? 'Open Instagram profile'
+                              : l.channelType === 'verify'
+                                ? 'Find them on Maps — contact not captured yet'
+                                : 'Open page'
+                      }
                       className="rounded-md border border-white/10 p-1.5 text-white/60 transition-colors hover:border-emerald-400/50 hover:text-emerald-300"
                     >
                       {l.channelType === 'whatsapp' ? (
                         <MessageSquare className="h-3.5 w-3.5" />
                       ) : l.channelType === 'tel' ? (
                         <Phone className="h-3.5 w-3.5" />
+                      ) : l.channelType === 'instagram' ? (
+                        <Instagram className="h-3.5 w-3.5" />
+                      ) : l.channelType === 'verify' ? (
+                        <MapPin className="h-3.5 w-3.5" />
                       ) : (
                         <ExternalLink className="h-3.5 w-3.5" />
                       )}
@@ -515,6 +531,12 @@ export function LeadsView({
                           </a>
                         </p>
                       )}
+                      {l.signals && (
+                        <p className="sm:col-span-2">
+                          <span className="text-white/40">Green flags: </span>
+                          {l.signals}
+                        </p>
+                      )}
                       {l.presence && (
                         <p>
                           <span className="text-white/40">Presence: </span>
@@ -531,6 +553,12 @@ export function LeadsView({
                         <p className="sm:col-span-2">
                           <span className="text-white/40">Weak points: </span>
                           {l.weak}
+                        </p>
+                      )}
+                      {l.attack && (
+                        <p className="sm:col-span-2">
+                          <span className="text-white/40">Pitch angle: </span>
+                          {l.attack}
                         </p>
                       )}
                       {l.ads && (
@@ -585,5 +613,6 @@ function ChannelIcon({ kind, className }: { kind: ContactChannel['kind']; classN
   if (kind === 'messenger') return <MessageCircle className={className} />
   if (kind === 'instagram') return <Instagram className={className} />
   if (kind === 'call') return <Phone className={className} />
+  if (kind === 'maps') return <MapPin className={className} />
   return <Smartphone className={className} />
 }
