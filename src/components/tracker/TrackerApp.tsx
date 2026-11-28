@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
-import { Plus, LayoutDashboard, FolderKanban, Megaphone, Calendar as CalendarIcon, Activity as ActivityIcon, Trash2, Download, Upload, Search, Keyboard, Briefcase, Target } from 'lucide-react'
+import { Plus, LayoutDashboard, FolderKanban, Megaphone, Calendar as CalendarIcon, Activity as ActivityIcon, Trash2, Download, Upload, Search, Keyboard, Briefcase, Target, ListChecks } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
 import { Dashboard } from './Dashboard'
@@ -14,6 +14,7 @@ import { PostForm } from './PostForm'
 import { CalendarView } from './Calendar'
 import { ClientsView } from './Clients'
 import { LeadsView } from './Leads'
+import { TodoView, type LeadsTrackHint } from './Todo'
 import { ClientForm, type ProjectOption } from './ClientForm'
 import { ClientDetailDrawer } from './ClientDetailDrawer'
 import { ImportDialog } from './ImportDialog'
@@ -25,14 +26,15 @@ import { OnboardingDialog } from './OnboardingDialog'
 import { useProjectsStore } from '@/store/projects-store'
 import { useMarketingStore } from '@/store/marketing-store'
 import { useClientsStore } from '@/store/clients-store'
-import { LEADS } from '@/lib/leads'
+import { LEADS, type Track } from '@/lib/leads'
+import { checklistFor, dueLeads, campaignDay } from '@/lib/todo'
 import { SEED_PROJECTS, PORTFOLIO_SYNC_VERSION } from '@/lib/seed-projects'
 import { parseImportPayload, type ImportPayload } from '@/lib/import'
 import type { Project, StorageLocation, ClientStatus } from '@/lib/projects'
 import type { Campaign, Post, CampaignStatus } from '@/lib/marketing'
 import type { Client, LeadSource, Communication } from '@/lib/clients'
 
-type Tab = 'dashboard' | 'projects' | 'clients' | 'leads' | 'campaigns' | 'calendar' | 'activity'
+type Tab = 'dashboard' | 'todo' | 'projects' | 'clients' | 'leads' | 'campaigns' | 'calendar' | 'activity'
 type PortfolioFilter = 'all' | 'in' | 'out'
 export type ProjectSort = 'recent' | 'oldest' | 'newest' | 'name'
 
@@ -73,6 +75,21 @@ export function TrackerApp() {
   const { toast } = useToast()
 
   const [tab, setTab] = useState<Tab>('dashboard')
+  const [leadsTrackHint, setLeadsTrackHint] = useState<LeadsTrackHint>('all')
+  const [leadsDayHint, setLeadsDayHint] = useState<string | undefined>(undefined)
+
+  // Leads due today across active tracks — badge count for the To-Do tab
+  const now = new Date()
+  const todoDue = (['EGY', 'GUL', 'CAD'] as Track[])
+    .filter((t) => checklistFor(t, now).active)
+    .reduce((sum, t) => sum + dueLeads(t, now).length, 0)
+
+  const handleOpenLeads = (t: LeadsTrackHint) => {
+    setLeadsTrackHint(t)
+    const day = t === 'all' ? null : campaignDay(t, now)
+    setLeadsDayHint(day ? `Day ${day}` : undefined)
+    setTab('leads')
+  }
   const [projectFormOpen, setProjectFormOpen] = useState(false)
   const [editingProject, setEditingProject] = useState<Project | null>(null)
   const [campaignFormOpen, setCampaignFormOpen] = useState(false)
@@ -637,6 +654,7 @@ export function TrackerApp() {
         {/* Tabs */}
         <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 pb-2 sm:px-6">
           <TabButton active={tab === 'dashboard'} onClick={() => setTab('dashboard')} icon={<LayoutDashboard className="h-3.5 w-3.5" />} label="Dashboard" />
+          <TabButton active={tab === 'todo'} onClick={() => setTab('todo')} icon={<ListChecks className="h-3.5 w-3.5" />} label="To-Do" count={todoDue} />
           <TabButton active={tab === 'projects'} onClick={() => setTab('projects')} icon={<FolderKanban className="h-3.5 w-3.5" />} label="Projects" count={projects.length} />
           <TabButton active={tab === 'clients'} onClick={() => setTab('clients')} icon={<Briefcase className="h-3.5 w-3.5" />} label="Clients" count={clients.length} />
           <TabButton active={tab === 'leads'} onClick={() => setTab('leads')} icon={<Target className="h-3.5 w-3.5" />} label="Leads" count={LEADS.length} />
@@ -648,6 +666,7 @@ export function TrackerApp() {
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
         {tab === 'dashboard' && <Dashboard />}
+        {tab === 'todo' && <TodoView onOpenLeads={handleOpenLeads} />}
         {tab === 'projects' && (
           <ProjectList
             projects={filteredProjects}
@@ -667,7 +686,16 @@ export function TrackerApp() {
             onReloadGitHub={handleReloadGitHubProjects}
           />
         )}
-        {tab === 'leads' && <LeadsView />}
+        {tab === 'leads' && (
+          <LeadsView
+            initialTrack={leadsTrackHint}
+            initialDay={leadsDayHint}
+            onTrackConsumed={() => {
+              setLeadsTrackHint('all')
+              setLeadsDayHint(undefined)
+            }}
+          />
+        )}
         {tab === 'campaigns' && (
           <CampaignsView
             campaigns={campaigns}

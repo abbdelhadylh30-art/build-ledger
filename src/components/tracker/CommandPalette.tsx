@@ -9,6 +9,7 @@ import {
   ArrowDown,
   Plus,
   LayoutDashboard,
+  ListChecks,
   FolderKanban,
   Megaphone,
   Calendar as CalendarIcon,
@@ -23,7 +24,7 @@ import { getPlatformMeta, type Campaign, type Post } from '@/lib/marketing'
 import { getStageMeta, type Client } from '@/lib/clients'
 import type { Project } from '@/lib/projects'
 
-export type PaletteTab = 'dashboard' | 'projects' | 'clients' | 'leads' | 'campaigns' | 'calendar' | 'activity'
+export type PaletteTab = 'dashboard' | 'todo' | 'projects' | 'clients' | 'leads' | 'campaigns' | 'calendar' | 'activity'
 
 interface CommandPaletteProps {
   open: boolean
@@ -95,6 +96,7 @@ export function CommandPalette({
   const items = useMemo<Item[]>(() => {
     const nav: Item[] = [
       { id: 'go-dashboard', icon: LayoutDashboard, color: '#8b5cf6', title: 'Dashboard', sub: 'Go to tab', group: 'Go to', action: () => onNavigate('dashboard') },
+      { id: 'go-todo', icon: ListChecks, color: '#22c55e', title: 'To-Do', sub: 'Go to tab', group: 'Go to', action: () => onNavigate('todo') },
       { id: 'go-projects', icon: FolderKanban, color: '#a78bfa', title: 'Projects', sub: 'Go to tab', group: 'Go to', action: () => onNavigate('projects') },
       { id: 'go-clients', icon: Briefcase, color: '#06b6d4', title: 'Clients', sub: 'Go to tab', group: 'Go to', action: () => onNavigate('clients') },
       { id: 'go-leads', icon: Target, color: '#f59e0b', title: 'Leads', sub: 'Go to tab', group: 'Go to', action: () => onNavigate('leads') },

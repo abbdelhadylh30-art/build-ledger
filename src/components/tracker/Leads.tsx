@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   Search,
@@ -41,7 +41,7 @@ import {
 } from '@/lib/leads'
 import { useLeadsStore, statusOf } from '@/store/leads-store'
 
-type TrackFilter = 'all' | Track
+export type TrackFilter = 'all' | Track
 type StatusFilter = 'all' | LeadStatus
 
 const PRIORITY_STYLES: Record<string, string> = {
@@ -50,17 +50,32 @@ const PRIORITY_STYLES: Record<string, string> = {
   C: 'bg-white/5 text-white/40',
 }
 
-export function LeadsView() {
+export function LeadsView({
+  initialTrack = 'all',
+  initialDay,
+  onTrackConsumed,
+}: {
+  initialTrack?: TrackFilter
+  initialDay?: string
+  onTrackConsumed?: () => void
+}) {
   const { toast } = useToast()
   const overrides = useLeadsStore((s) => s.overrides)
   const setStatus = useLeadsStore((s) => s.setStatus)
   const setNote = useLeadsStore((s) => s.setNote)
 
   const [search, setSearch] = useState('')
-  const [trackFilter, setTrackFilter] = useState<TrackFilter>('all')
+  const [trackFilter, setTrackFilter] = useState<TrackFilter>(initialTrack)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
-  const [dayFilter, setDayFilter] = useState('all')
+  const [dayFilter, setDayFilter] = useState(initialDay ?? 'all')
   const [expandedId, setExpandedId] = useState<string | null>(null)
+
+  // Tell the parent the initial filter was consumed, so re-opening the tab
+  // later from the tab bar doesn't resurrect a stale track filter.
+  useEffect(() => {
+    onTrackConsumed?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const days = useMemo(
     () => Array.from(new Set(LEADS.map((l) => l.sendDay))).sort((a, b) => dayNum(a) - dayNum(b)),
