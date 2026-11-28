@@ -79,6 +79,7 @@ export interface CheckItem {
 // prep lists run before launch day.
 const SEND_CHECKS: Record<Track, CheckItem[]> = {
   EGY: [
+    { id: 'egy-review', label: '30-sec review per lead: eye icon opens their work — name one real detail in the opener' },
     { id: 'egy-opens', label: 'Send openers one by one — copy from row, paste in WhatsApp/page DM' },
     { id: 'egy-demo', label: 'Demo link goes with every message (demos.abdelhadygabriel.me)' },
     { id: 'egy-marksent', label: 'Mark each lead Sent the moment it goes out' },
@@ -105,6 +106,7 @@ const PREP_CHECKS: Record<Track, CheckItem[]> = {
     { id: 'egyp-demo', label: 'Demo hub loads on your phone before the window opens' },
   ],
   GUL: [
+    { id: 'gulp-review', label: 'Open each IG portfolio (eye icon on the row) — pick one recent post per lead to mention' },
     { id: 'gulp-wa', label: 'Tap all 20 WhatsApp buttons — numbers must open a chat, nothing dead' },
     { id: 'gulp-ads', label: 'Re-run the ads check: 0 leads show active ads yet — confirm before sending' },
     { id: 'gulp-demo', label: 'Gulf demo page loads + prices look right on mobile' },
@@ -112,6 +114,7 @@ const PREP_CHECKS: Record<Track, CheckItem[]> = {
   ],
   CAD: [
     { id: 'cadp-comp', label: 'Review Day-1 leads: competitor, weak points, attack line per row' },
+    { id: 'cadp-review', label: 'Open each Maps listing (eye icon): rating, photos, worst review — feeds the attack line' },
     { id: 'cadp-tel', label: 'Test the tel: buttons — numbers must dial' },
     { id: 'cadp-openers', label: 'Personalize 2–3 openers by hand before Monday morning' },
   ],

@@ -6,8 +6,12 @@ import {
   Search,
   Target,
   MessageSquare,
+  MessageCircle,
   ExternalLink,
   Phone,
+  Eye,
+  Instagram,
+  Smartphone,
   Copy,
   ChevronDown,
   ChevronUp,
@@ -40,6 +44,7 @@ import {
   type Track,
 } from '@/lib/leads'
 import { useLeadsStore, statusOf } from '@/store/leads-store'
+import { contactPlan, workLinks, type ContactChannel } from '@/lib/contact'
 
 export type TrackFilter = 'all' | Track
 type StatusFilter = 'all' | LeadStatus
@@ -236,13 +241,15 @@ export function LeadsView({
           <span className="hidden w-[110px] sm:block">Track · Day</span>
           <span className="hidden w-[90px] md:block">Rating</span>
           <span className="w-[128px]">Status</span>
-          <span className="w-[86px]" />
+          <span className="w-[112px]" />
         </div>
         <div className="divide-y divide-white/5">
           {filtered.map((l) => {
             const st = statusOf(overrides, l.id)
             const open = expandedId === l.id
             const rtl = isArabicLead(l)
+            const work = workLinks(l)
+            const plan = contactPlan(l)
             return (
               <div key={l.id}>
                 <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 transition-colors hover:bg-white/[0.03]">
@@ -260,6 +267,7 @@ export function LeadsView({
                       <span className="block truncate text-xs text-white/40">
                         {l.niche} · {l.loc}
                         {l.competitor ? ` · vs ${l.competitor}` : ''}
+                        <span className="text-emerald-300/80"> · Best: {plan[0]?.label}</span>
                       </span>
                     </span>
                   </button>
@@ -296,7 +304,16 @@ export function LeadsView({
                     </Select>
                   </span>
 
-                  <span className="flex w-[86px] items-center justify-end gap-1">
+                  <span className="flex w-[112px] items-center justify-end gap-1">
+                    <a
+                      href={work[0].href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={`Their work: ${work[0].label}`}
+                      className="rounded-md border border-white/10 p-1.5 text-white/60 transition-colors hover:border-sky-400/50 hover:text-sky-300"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                    </a>
                     <a
                       href={l.channelUrl}
                       target="_blank"
@@ -324,6 +341,61 @@ export function LeadsView({
 
                 {open && (
                   <div className="space-y-3 border-t border-white/5 bg-white/[0.02] px-3 py-3 sm:px-10">
+                    {/* Their work — review before sending */}
+                    <div>
+                      <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/40">
+                        Their work — look before you send
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {work.map((w) => (
+                          <a
+                            key={w.label}
+                            href={w.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={w.hint ?? w.label}
+                            className="flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] text-white/70 transition-colors hover:border-sky-400/50 hover:text-sky-300"
+                          >
+                            <ExternalLink className="h-3 w-3" /> {w.label}
+                          </a>
+                        ))}
+                      </div>
+                      {work[0].hint && <p className="mt-1 text-[11px] text-white/35">{work[0].hint}</p>}
+                    </div>
+
+                    {/* Best way to contact */}
+                    <div>
+                      <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/40">
+                        Best way to contact
+                      </div>
+                      <div className="space-y-1.5">
+                        {plan.map((c) => (
+                          <div key={c.kind} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            {c.primary ? (
+                              <a
+                                href={c.actionHref ?? c.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-1.5 rounded-md border border-emerald-400/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20 hover:text-emerald-200"
+                              >
+                                <ChannelIcon kind={c.kind} className="h-3.5 w-3.5" /> {c.label} — start here
+                              </a>
+                            ) : (
+                              <a
+                                href={c.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-1.5 rounded-md border border-white/10 px-2 py-1 text-[11px] text-white/60 transition-colors hover:border-white/25 hover:text-white/80"
+                              >
+                                <ChannelIcon kind={c.kind} className="h-3 w-3" /> {c.label}
+                              </a>
+                            )}
+                            <span className="text-[11px] text-white/40">{c.why}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
                     {/* Pitch */}
                     <div>
                       <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -459,4 +531,12 @@ export function LeadsView({
       </div>
     </div>
   )
+}
+
+function ChannelIcon({ kind, className }: { kind: ContactChannel['kind']; className?: string }) {
+  if (kind === 'whatsapp') return <MessageSquare className={className} />
+  if (kind === 'messenger') return <MessageCircle className={className} />
+  if (kind === 'instagram') return <Instagram className={className} />
+  if (kind === 'call') return <Phone className={className} />
+  return <Smartphone className={className} />
 }
