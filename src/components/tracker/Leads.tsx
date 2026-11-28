@@ -1,0 +1,447 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
+import {
+  Search,
+  Target,
+  MessageSquare,
+  ExternalLink,
+  Phone,
+  Copy,
+  ChevronDown,
+  ChevronUp,
+  Send,
+  Reply,
+  Trophy,
+  CircleDashed,
+  StickyNote,
+} from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { useToast } from '@/hooks/use-toast'
+import {
+  LEADS,
+  LEAD_STATUSES,
+  STATUS_STYLES,
+  TRACK_META,
+  copyText,
+  dayNum,
+  isArabicLead,
+  type Lead,
+  type LeadStatus,
+  type Track,
+} from '@/lib/leads'
+import { useLeadsStore, statusOf } from '@/store/leads-store'
+
+type TrackFilter = 'all' | Track
+type StatusFilter = 'all' | LeadStatus
+
+const PRIORITY_STYLES: Record<string, string> = {
+  A: 'bg-violet-500/15 text-violet-300',
+  B: 'bg-white/10 text-white/60',
+  C: 'bg-white/5 text-white/40',
+}
+
+export function LeadsView() {
+  const { toast } = useToast()
+  const overrides = useLeadsStore((s) => s.overrides)
+  const setStatus = useLeadsStore((s) => s.setStatus)
+  const setNote = useLeadsStore((s) => s.setNote)
+
+  const [search, setSearch] = useState('')
+  const [trackFilter, setTrackFilter] = useState<TrackFilter>('all')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [dayFilter, setDayFilter] = useState('all')
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+
+  const days = useMemo(
+    () => Array.from(new Set(LEADS.map((l) => l.sendDay))).sort((a, b) => dayNum(a) - dayNum(b)),
+    [],
+  )
+
+  const stats = useMemo(() => {
+    const c: Record<LeadStatus, number> = { new: 0, sent: 0, replied: 0, closed: 0, dead: 0 }
+    const byTrack: Record<Track, { total: number; sent: number }> = {
+      EGY: { total: 0, sent: 0 },
+      GUL: { total: 0, sent: 0 },
+      CAD: { total: 0, sent: 0 },
+    }
+    for (const l of LEADS) {
+      c[statusOf(overrides, l.id)]++
+      byTrack[l.track].total++
+      const st = statusOf(overrides, l.id)
+      if (st !== 'new' && st !== 'dead') byTrack[l.track].sent++
+    }
+    return { counts: c, byTrack }
+  }, [overrides])
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return LEADS.filter((l) => {
+      if (trackFilter !== 'all' && l.track !== trackFilter) return false
+      if (statusFilter !== 'all' && statusOf(overrides, l.id) !== statusFilter) return false
+      if (dayFilter !== 'all' && l.sendDay !== dayFilter) return false
+      if (q) {
+        const hay = [l.name, l.niche, l.loc, l.phone, l.handle, l.source, l.competitor]
+          .join(' ')
+          .toLowerCase()
+        if (!hay.includes(q)) return false
+      }
+      return true
+    }).sort((a, b) => {
+      const d = dayNum(a.sendDay) - dayNum(b.sendDay)
+      if (d !== 0) return d
+      const p = { A: 0, B: 1, C: 2 } as const
+      if (p[a.priority] !== p[b.priority]) return p[a.priority] - p[b.priority]
+      return a.name.localeCompare(b.name)
+    })
+  }, [search, trackFilter, statusFilter, dayFilter, overrides])
+
+  async function handleCopy(text: string, label: string, id: string) {
+    const ok = await copyText(text)
+    toast({
+      title: ok ? 'Copied ✓' : 'Copy failed',
+      description: ok ? `${label} — ${id} ready to paste.` : 'Clipboard blocked; select the text manually.',
+    })
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* Header + funnel stats */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-xl font-bold text-white">
+            <Target className="h-5 w-5 text-violet-400" />
+            Leads Control Center
+          </h1>
+          <p className="mt-0.5 text-sm text-white/40">
+            All three tracks in one place — {LEADS.length} leads. Status marks are saved on this device.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs">
+          {(Object.entries(stats.byTrack) as [Track, { total: number; sent: number }][])
+            .sort((a, b) => b[1].total - a[1].total)
+            .map(([t, v]) => (
+              <button
+                key={t}
+                onClick={() => setTrackFilter(trackFilter === t ? 'all' : t)}
+                className={`rounded-lg border px-2.5 py-1.5 font-medium transition-colors ${
+                  trackFilter === t
+                    ? 'border-violet-400/60 bg-violet-500/10 text-violet-200'
+                    : 'border-white/10 text-white/50 hover:border-white/25 hover:text-white/70'
+                }`}
+              >
+                <span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: TRACK_META[t].color }} />
+                {TRACK_META[t].label} · {v.sent}/{v.total} worked
+              </button>
+            ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {(
+          [
+            { s: 'new' as LeadStatus, icon: CircleDashed, label: 'New' },
+            { s: 'sent' as LeadStatus, icon: Send, label: 'Sent' },
+            { s: 'replied' as LeadStatus, icon: Reply, label: 'Replied' },
+            { s: 'closed' as LeadStatus, icon: Trophy, label: 'Closed' },
+            { s: 'dead' as LeadStatus, icon: CircleDashed, label: 'Dead' },
+          ]
+        ).map(({ s, icon: Icon, label }, i) => (
+          <motion.div
+            key={s}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.04 }}
+            className="rounded-xl border border-white/10 bg-white/[0.03] p-3"
+          >
+            <div className="flex items-center gap-2 text-xs text-white/40">
+              <Icon className="h-3.5 w-3.5" />
+              {label}
+            </div>
+            <div className="mt-1 text-2xl font-bold tabular-nums text-white">{stats.counts[s]}</div>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[180px] flex-1">
+          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/30" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name, niche, city, phone…"
+            className="h-9 border-white/10 bg-white/[0.04] pl-8 text-sm text-white placeholder:text-white/30"
+          />
+        </div>
+        <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
+          <SelectTrigger className="h-9 w-[130px] border-white/10 bg-white/[0.04] text-xs text-white">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent className="border-white/10 bg-slate-900 text-white">
+            <SelectItem value="all">All statuses</SelectItem>
+            {LEAD_STATUSES.map((s) => (
+              <SelectItem key={s.value} value={s.value}>
+                {s.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={dayFilter} onValueChange={setDayFilter}>
+          <SelectTrigger className="h-9 w-[110px] border-white/10 bg-white/[0.04] text-xs text-white">
+            <SelectValue placeholder="Send day" />
+          </SelectTrigger>
+          <SelectContent className="border-white/10 bg-slate-900 text-white">
+            <SelectItem value="all">All days</SelectItem>
+            {days.map((d) => (
+              <SelectItem key={d} value={d}>
+                {d}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <span className="ml-auto text-xs text-white/40">
+          {filtered.length} shown
+        </span>
+      </div>
+
+      {/* Lead list */}
+      <div className="overflow-hidden rounded-xl border border-white/10">
+        <div className="flex items-center gap-2 border-b border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-white/40">
+          <span className="flex-1">Business</span>
+          <span className="hidden w-[110px] sm:block">Track · Day</span>
+          <span className="hidden w-[90px] md:block">Rating</span>
+          <span className="w-[128px]">Status</span>
+          <span className="w-[86px]" />
+        </div>
+        <div className="divide-y divide-white/5">
+          {filtered.map((l) => {
+            const st = statusOf(overrides, l.id)
+            const open = expandedId === l.id
+            const rtl = isArabicLead(l)
+            return (
+              <div key={l.id}>
+                <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 transition-colors hover:bg-white/[0.03]">
+                  <button
+                    onClick={() => setExpandedId(open ? null : l.id)}
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                  >
+                    {open ? (
+                      <ChevronUp className="h-3.5 w-3.5 shrink-0 text-violet-400" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-white/30" />
+                    )}
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium text-white">{l.name}</span>
+                      <span className="block truncate text-xs text-white/40">
+                        {l.niche} · {l.loc}
+                        {l.competitor ? ` · vs ${l.competitor}` : ''}
+                      </span>
+                    </span>
+                  </button>
+
+                  <span className="hidden w-[110px] items-center gap-1.5 sm:flex">
+                    <span
+                      className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                      style={{ background: `${TRACK_META[l.track].color}22`, color: TRACK_META[l.track].color }}
+                    >
+                      {l.track}
+                    </span>
+                    <span className="text-xs text-white/50">{l.sendDay}</span>
+                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${PRIORITY_STYLES[l.priority] ?? PRIORITY_STYLES.B}`}>
+                      {l.priority}
+                    </span>
+                  </span>
+
+                  <span className="hidden w-[90px] text-xs text-white/50 md:block">
+                    {l.rating != null ? `${l.rating}★${l.reviews != null ? ` · ${l.reviews}` : ''}` : '—'}
+                  </span>
+
+                  <span className="w-[128px]">
+                    <Select value={st} onValueChange={(v) => setStatus(l.id, v as LeadStatus)}>
+                      <SelectTrigger className={`h-7 w-full border-white/10 text-[11px] ${STATUS_STYLES[st]}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="border-white/10 bg-slate-900 text-white">
+                        {LEAD_STATUSES.map((s) => (
+                          <SelectItem key={s.value} value={s.value}>
+                            {s.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </span>
+
+                  <span className="flex w-[86px] items-center justify-end gap-1">
+                    <a
+                      href={l.channelUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={l.channelType === 'whatsapp' ? 'Open WhatsApp' : l.channelType === 'tel' ? 'Call' : 'Open page'}
+                      className="rounded-md border border-white/10 p-1.5 text-white/60 transition-colors hover:border-emerald-400/50 hover:text-emerald-300"
+                    >
+                      {l.channelType === 'whatsapp' ? (
+                        <MessageSquare className="h-3.5 w-3.5" />
+                      ) : l.channelType === 'tel' ? (
+                        <Phone className="h-3.5 w-3.5" />
+                      ) : (
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      )}
+                    </a>
+                    <button
+                      onClick={() => handleCopy(l.pitch, 'Opener', l.id)}
+                      title="Copy opener message"
+                      className="rounded-md border border-white/10 p-1.5 text-white/60 transition-colors hover:border-violet-400/50 hover:text-violet-300"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+                  </span>
+                </div>
+
+                {open && (
+                  <div className="space-y-3 border-t border-white/5 bg-white/[0.02] px-3 py-3 sm:px-10">
+                    {/* Pitch */}
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wide text-white/40">
+                          Opener · {l.price}
+                        </span>
+                        <button
+                          onClick={() => handleCopy(l.pitch, 'Opener', l.id)}
+                          className="flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[11px] text-white/60 hover:border-violet-400/50 hover:text-violet-300"
+                        >
+                          <Copy className="h-3 w-3" /> Copy
+                        </button>
+                      </div>
+                      <p
+                        dir={rtl ? 'rtl' : 'ltr'}
+                        className={`whitespace-pre-wrap rounded-lg border border-white/10 bg-white/[0.04] p-3 text-sm leading-relaxed text-white/80 ${
+                          rtl ? 'text-right' : ''
+                        }`}
+                      >
+                        {l.pitch}
+                      </p>
+                    </div>
+
+                    {/* Follow-ups */}
+                    {(l.fu2 || l.fu5) && (
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {l.fu2 && (
+                          <div>
+                            <div className="mb-1.5 flex items-center justify-between">
+                              <span className="text-[11px] font-semibold uppercase tracking-wide text-white/40">Follow-up D2</span>
+                              <button
+                                onClick={() => handleCopy(l.fu2!, 'Follow-up D2', l.id)}
+                                className="flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[11px] text-white/60 hover:border-violet-400/50 hover:text-violet-300"
+                              >
+                                <Copy className="h-3 w-3" />
+                              </button>
+                            </div>
+                            <p dir={rtl ? 'rtl' : 'ltr'} className="whitespace-pre-wrap rounded-lg border border-white/10 bg-white/[0.04] p-2.5 text-xs text-white/60">
+                              {l.fu2}
+                            </p>
+                          </div>
+                        )}
+                        {l.fu5 && (
+                          <div>
+                            <div className="mb-1.5 flex items-center justify-between">
+                              <span className="text-[11px] font-semibold uppercase tracking-wide text-white/40">Follow-up D5</span>
+                              <button
+                                onClick={() => handleCopy(l.fu5!, 'Follow-up D5', l.id)}
+                                className="flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[11px] text-white/60 hover:border-violet-400/50 hover:text-violet-300"
+                              >
+                                <Copy className="h-3 w-3" />
+                              </button>
+                            </div>
+                            <p dir={rtl ? 'rtl' : 'ltr'} className="whitespace-pre-wrap rounded-lg border border-white/10 bg-white/[0.04] p-2.5 text-xs text-white/60">
+                              {l.fu5}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Intel */}
+                    <div className="grid gap-2 text-xs text-white/60 sm:grid-cols-2">
+                      {l.demo && (
+                        <p>
+                          <span className="text-white/40">Demo to send: </span>
+                          {l.demo} —{' '}
+                          <a href="https://demos.abdelhadygabriel.me" target="_blank" rel="noopener noreferrer" className="text-sky-300 underline-offset-2 hover:underline">
+                            open demos ↗
+                          </a>
+                        </p>
+                      )}
+                      {l.presence && (
+                        <p>
+                          <span className="text-white/40">Presence: </span>
+                          {l.presence}
+                        </p>
+                      )}
+                      {l.wstatus && (
+                        <p>
+                          <span className="text-white/40">Web status: </span>
+                          {l.wstatus}
+                        </p>
+                      )}
+                      {l.weak && (
+                        <p className="sm:col-span-2">
+                          <span className="text-white/40">Weak points: </span>
+                          {l.weak}
+                        </p>
+                      )}
+                      {l.ads && (
+                        <p className="sm:col-span-2">
+                          <span className="text-white/40">Ads check: </span>
+                          <a href={l.ads.meta} target="_blank" rel="noopener noreferrer" className="text-sky-300 underline-offset-2 hover:underline">
+                            Meta Ad Library ↗
+                          </a>
+                          {' · '}
+                          <a href={l.ads.goog} target="_blank" rel="noopener noreferrer" className="text-sky-300 underline-offset-2 hover:underline">
+                            Google Ads Transparency ↗
+                          </a>
+                          {l.adSignal != null && (
+                            <span className={l.adSignal ? 'text-emerald-300' : 'text-white/30'}>
+                              {' '}(active ads: {l.adSignal ? 'yes' : 'none found'})
+                            </span>
+                          )}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Notes */}
+                    <div>
+                      <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/40">
+                        <StickyNote className="h-3 w-3" /> Notes
+                      </div>
+                      <Textarea
+                        defaultValue={overrides[l.id]?.notes ?? ''}
+                        onBlur={(e) => setNote(l.id, e.target.value)}
+                        placeholder="Replied? Price sent? Follow-up due? (saved automatically)"
+                        className="min-h-[60px] border-white/10 bg-white/[0.04] text-xs text-white placeholder:text-white/25"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )
+          })}
+          {filtered.length === 0 && (
+            <div className="px-4 py-10 text-center text-sm text-white/40">
+              No leads match the filters — widen the search or clear a filter.
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

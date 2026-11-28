@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
-import { Plus, LayoutDashboard, FolderKanban, Megaphone, Calendar as CalendarIcon, Activity as ActivityIcon, Trash2, Download, Upload, Search, Keyboard, Briefcase } from 'lucide-react'
+import { Plus, LayoutDashboard, FolderKanban, Megaphone, Calendar as CalendarIcon, Activity as ActivityIcon, Trash2, Download, Upload, Search, Keyboard, Briefcase, Target } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
 import { Dashboard } from './Dashboard'
@@ -13,6 +13,7 @@ import { CampaignForm } from './CampaignForm'
 import { PostForm } from './PostForm'
 import { CalendarView } from './Calendar'
 import { ClientsView } from './Clients'
+import { LeadsView } from './Leads'
 import { ClientForm, type ProjectOption } from './ClientForm'
 import { ClientDetailDrawer } from './ClientDetailDrawer'
 import { ImportDialog } from './ImportDialog'
@@ -24,13 +25,14 @@ import { OnboardingDialog } from './OnboardingDialog'
 import { useProjectsStore } from '@/store/projects-store'
 import { useMarketingStore } from '@/store/marketing-store'
 import { useClientsStore } from '@/store/clients-store'
+import { LEADS } from '@/lib/leads'
 import { SEED_PROJECTS, PORTFOLIO_SYNC_VERSION } from '@/lib/seed-projects'
 import { parseImportPayload, type ImportPayload } from '@/lib/import'
 import type { Project, StorageLocation, ClientStatus } from '@/lib/projects'
 import type { Campaign, Post, CampaignStatus } from '@/lib/marketing'
 import type { Client, LeadSource, Communication } from '@/lib/clients'
 
-type Tab = 'dashboard' | 'projects' | 'clients' | 'campaigns' | 'calendar' | 'activity'
+type Tab = 'dashboard' | 'projects' | 'clients' | 'leads' | 'campaigns' | 'calendar' | 'activity'
 type PortfolioFilter = 'all' | 'in' | 'out'
 export type ProjectSort = 'recent' | 'oldest' | 'newest' | 'name'
 
@@ -637,6 +639,7 @@ export function TrackerApp() {
           <TabButton active={tab === 'dashboard'} onClick={() => setTab('dashboard')} icon={<LayoutDashboard className="h-3.5 w-3.5" />} label="Dashboard" />
           <TabButton active={tab === 'projects'} onClick={() => setTab('projects')} icon={<FolderKanban className="h-3.5 w-3.5" />} label="Projects" count={projects.length} />
           <TabButton active={tab === 'clients'} onClick={() => setTab('clients')} icon={<Briefcase className="h-3.5 w-3.5" />} label="Clients" count={clients.length} />
+          <TabButton active={tab === 'leads'} onClick={() => setTab('leads')} icon={<Target className="h-3.5 w-3.5" />} label="Leads" count={LEADS.length} />
           <TabButton active={tab === 'campaigns'} onClick={() => setTab('campaigns')} icon={<Megaphone className="h-3.5 w-3.5" />} label="Campaigns" count={campaigns.length} />
           <TabButton active={tab === 'calendar'} onClick={() => setTab('calendar')} icon={<CalendarIcon className="h-3.5 w-3.5" />} label="Calendar" count={posts.length} />
           <TabButton active={tab === 'activity'} onClick={() => setTab('activity')} icon={<ActivityIcon className="h-3.5 w-3.5" />} label="Activity" count={projects.length + clients.length + campaigns.length + posts.length} />
@@ -664,6 +667,7 @@ export function TrackerApp() {
             onReloadGitHub={handleReloadGitHubProjects}
           />
         )}
+        {tab === 'leads' && <LeadsView />}
         {tab === 'campaigns' && (
           <CampaignsView
             campaigns={campaigns}

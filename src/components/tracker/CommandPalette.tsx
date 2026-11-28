@@ -15,6 +15,7 @@ import {
   Activity as ActivityIcon,
   MessageSquare,
   Briefcase,
+  Target,
   Download,
   type LucideIcon,
 } from 'lucide-react'
@@ -22,7 +23,7 @@ import { getPlatformMeta, type Campaign, type Post } from '@/lib/marketing'
 import { getStageMeta, type Client } from '@/lib/clients'
 import type { Project } from '@/lib/projects'
 
-export type PaletteTab = 'dashboard' | 'projects' | 'clients' | 'campaigns' | 'calendar' | 'activity'
+export type PaletteTab = 'dashboard' | 'projects' | 'clients' | 'leads' | 'campaigns' | 'calendar' | 'activity'
 
 interface CommandPaletteProps {
   open: boolean
@@ -96,6 +97,7 @@ export function CommandPalette({
       { id: 'go-dashboard', icon: LayoutDashboard, color: '#8b5cf6', title: 'Dashboard', sub: 'Go to tab', group: 'Go to', action: () => onNavigate('dashboard') },
       { id: 'go-projects', icon: FolderKanban, color: '#a78bfa', title: 'Projects', sub: 'Go to tab', group: 'Go to', action: () => onNavigate('projects') },
       { id: 'go-clients', icon: Briefcase, color: '#06b6d4', title: 'Clients', sub: 'Go to tab', group: 'Go to', action: () => onNavigate('clients') },
+      { id: 'go-leads', icon: Target, color: '#f59e0b', title: 'Leads', sub: 'Go to tab', group: 'Go to', action: () => onNavigate('leads') },
       { id: 'go-campaigns', icon: Megaphone, color: '#ec4899', title: 'Campaigns', sub: 'Go to tab', group: 'Go to', action: () => onNavigate('campaigns') },
       { id: 'go-calendar', icon: CalendarIcon, color: '#6366f1', title: 'Calendar', sub: 'Go to tab', group: 'Go to', action: () => onNavigate('calendar') },
       { id: 'go-activity', icon: ActivityIcon, color: '#14b8a6', title: 'Activity', sub: 'Go to tab', group: 'Go to', action: () => onNavigate('activity') },
