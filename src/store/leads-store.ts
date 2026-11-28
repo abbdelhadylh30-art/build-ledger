@@ -16,8 +16,12 @@ export interface LeadOverride {
 
 interface LeadsState {
   overrides: Record<string, LeadOverride>
+  // Links the user tried and found dead, keyed "<leadId>|<link-kind>"
+  // (page / instagram / maps / google). Drives the contact-plan demotion.
+  deadLinks: Record<string, boolean>
   setStatus: (id: string, status: LeadStatus) => void
   setNote: (id: string, notes: string) => void
+  toggleDeadLink: (key: string, dead: boolean) => void
   importOverrides: (items: Record<string, LeadOverride>) => { merged: number }
   resetAll: () => void
 }
@@ -30,6 +34,10 @@ export const useLeadsStore = create<LeadsState>()(
   persist(
     (set) => ({
       overrides: {},
+      deadLinks: {},
+
+      toggleDeadLink: (key, dead) =>
+        set((state) => ({ deadLinks: { ...state.deadLinks, [key]: dead } })),
 
       setStatus: (id, status) =>
         set((state) => {

@@ -79,12 +79,12 @@ export interface CheckItem {
 // prep lists run before launch day.
 const SEND_CHECKS: Record<Track, CheckItem[]> = {
   EGY: [
-    { id: 'egy-review', label: '30-sec review per lead: eye icon opens their work — name one real detail in the opener' },
+    { id: 'egy-review', label: '30-sec review per lead: eye icon opens their work — name one real detail (dead page → mark ✗, fall back to Google)' },
     { id: 'egy-opens', label: 'Send openers one by one — copy from row, paste in WhatsApp/page DM' },
     { id: 'egy-demo', label: 'Demo link goes with every message (demos.abdelhadygabriel.me)' },
     { id: 'egy-marksent', label: 'Mark each lead Sent the moment it goes out' },
     { id: 'egy-replies', label: 'Replies → Replied + note the ask (price = price-reply script in row)' },
-    { id: 'egy-log', label: 'Dead numbers / no-page-found → Dead, so the pool stays honest' },
+    { id: 'egy-log', label: 'Dead numbers / dead page + no other channel → Dead, so the pool stays honest' },
   ],
   GUL: [
     { id: 'gul-flavor', label: 'Soften openers to the country flavor (Saudi / Emarati / Kuwaiti)' },
@@ -107,7 +107,7 @@ const PREP_CHECKS: Record<Track, CheckItem[]> = {
   ],
   GUL: [
     { id: 'gulp-review', label: 'Open each IG portfolio (eye icon on the row) — pick one recent post per lead to mention' },
-    { id: 'gulp-wa', label: 'Tap all 20 WhatsApp buttons — numbers must open a chat, nothing dead' },
+    { id: 'gulp-wa', label: 'Tap all 20 WhatsApp buttons — numbers must open a chat, nothing dead (dead → mark ✗ + lead Dead)' },
     { id: 'gulp-ads', label: 'Re-run the ads check: 0 leads show active ads yet — confirm before sending' },
     { id: 'gulp-demo', label: 'Gulf demo page loads + prices look right on mobile' },
     { id: 'gulp-flavor', label: 'Skim openers once — country flavor (Saudi / Emarati / Kuwaiti)' },

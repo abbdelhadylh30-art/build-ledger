@@ -6,10 +6,15 @@
 import type { Lead } from './leads'
 
 export interface WorkLink {
+  kind: 'page' | 'instagram' | 'maps' | 'google'
   label: string
   href: string
   hint?: string
+  dead?: boolean
 }
+
+// Which link kinds the user has marked dead for this lead, if any.
+export type DeadFn = (kind: string) => boolean
 
 // IG handle: stored for GUL, embedded in the name for some EGY leads
 // ("Vibes Photography (@ydvibes)").
@@ -19,36 +24,62 @@ export function igHandle(l: Lead): string | null {
   return m ? m[1] : null
 }
 
-// Where this business's actual work can be seen, most representative first.
-export function workLinks(l: Lead): WorkLink[] {
+// FB page links captured from search are often deep permalinks (/videos/…,
+// /posts/…) that rot fast — the page root survives when the permalink dies.
+// Returns the stable page URL plus the m.me DM link when the slug is clean.
+export function fbPageLinks(url: string): { page: string; mMe: string | null } {
+  const m = /^https?:\/\/(www\.)?facebook\.com\/([^\/\?]+)/.exec(url)
+  const seg = m?.[2]
+  if (seg && seg !== 'profile.php' && !['groups', 'events', 'marketplace', 'watch'].includes(seg)) {
+    return { page: `https://www.facebook.com/${seg}`, mMe: `https://m.me/${seg}` }
+  }
+  return { page: url, mMe: null }
+}
+
+// Where this business's actual work can be seen. Links marked dead sink to
+// the end (strikethrough in the UI) so the eye icon always opens something live.
+export function workLinks(l: Lead, isDead?: DeadFn): WorkLink[] {
   const q = encodeURIComponent(`${l.name} ${l.city}`)
+  const dead = (kind: WorkLink['kind']) => !!isDead?.(kind)
   const out: WorkLink[] = []
 
   if (l.channelType === 'page') {
-    out.push({ label: 'Facebook page', href: l.channelUrl, hint: 'Their work is the page: photos, posts, how they talk to customers.' })
+    const fb = fbPageLinks(l.channelUrl)
+    out.push({
+      kind: 'page',
+      label: 'Facebook page',
+      href: fb.page,
+      hint: 'Their work is the page: photos, posts, how they talk to customers.',
+      dead: dead('page'),
+    })
   }
 
   const handle = igHandle(l)
   if (handle) {
     out.push({
+      kind: 'instagram',
       label: `Instagram @${handle}`,
       href: `https://instagram.com/${handle}`,
       hint: 'Portfolio lives in the grid — open it, mention one recent post in your opener.',
+      dead: dead('instagram'),
     })
   }
 
   if (l.track === 'CAD') {
     out.push({
+      kind: 'maps',
       label: 'Maps listing',
       href: `https://www.google.com/maps/search/${q}`,
       hint: `Their storefront: reviews, photos, response time${l.rating != null ? ` — ${l.rating}★ from ${l.reviews} reviews` : ''}.`,
+      dead: dead('maps'),
     })
   } else {
-    out.push({ label: 'Maps', href: `https://www.google.com/maps/search/${q}` })
+    out.push({ kind: 'maps', label: 'Maps', href: `https://www.google.com/maps/search/${q}`, dead: dead('maps') })
   }
 
-  out.push({ label: 'Google', href: `https://www.google.com/search?q=${q}` })
-  return out
+  out.push({ kind: 'google', label: 'Google', href: `https://www.google.com/search?q=${q}`, dead: dead('google') })
+
+  return out.sort((a, b) => Number(!!a.dead) - Number(!!b.dead))
 }
 
 export type ChannelKind = 'whatsapp' | 'messenger' | 'instagram' | 'call' | 'sms'
@@ -69,8 +100,10 @@ function waDigits(phone?: string, channelUrl?: string): string {
 }
 
 // Ranked channels for THIS lead: what exists on the row first,
-// market norms second. Primary = the one to start with.
-export function contactPlan(l: Lead): ContactChannel[] {
+// market norms second. Primary = the one to start with. Channels whose
+// link the user marked dead are dropped entirely (a dead FB page kills
+// Messenger, a dead IG profile kills the IG DM).
+export function contactPlan(l: Lead, isDead?: DeadFn): ContactChannel[] {
   const out: ContactChannel[] = []
   const push = (c: ContactChannel) => {
     if (c.href && !out.some((x) => x.kind === c.kind)) out.push(c)
@@ -121,12 +154,14 @@ export function contactPlan(l: Lead): ContactChannel[] {
   }
 
   if (l.channelType === 'page') {
-    const mMe = l.channelUrl.replace(/^https?:\/\/(www\.)?facebook\.com/, 'https://m.me')
+    const fb = fbPageLinks(l.channelUrl)
     push({
       kind: 'messenger',
       label: 'Messenger DM',
-      href: mMe,
-      why: 'No phone on file — DM the page, then check Message Requests; that’s where replies hide.',
+      href: fb.mMe ?? fb.page,
+      why: fb.mMe
+        ? 'No phone on file — DM the page, then check Message Requests; that’s where replies hide.'
+        : 'DM from the page itself (no clean DM slug captured) — check Message Requests for the reply.',
       primary: true,
     })
   }
@@ -156,7 +191,14 @@ export function contactPlan(l: Lead): ContactChannel[] {
 
   // WhatsApp for Canadian leads stays off: SMS adoption beats WhatsApp there.
 
-  return out
+  const plan = out.filter((c) => {
+    if (c.kind === 'messenger') return !isDead?.('page')
+    if (c.kind === 'instagram') return !isDead?.('instagram')
+    if (c.kind === 'whatsapp') return !isDead?.('whatsapp')
+    return true // call/sms come from the phone number — a number can't 404
+  })
+  return plan
+    .map((c, i) => ({ ...c, primary: i === 0 }))
     .sort((a, b) => Number(b.primary) - Number(a.primary))
     .slice(0, 3)
 }

@@ -20,6 +20,8 @@ import {
   Trophy,
   CircleDashed,
   StickyNote,
+  X,
+  RotateCcw,
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -68,6 +70,8 @@ export function LeadsView({
   const overrides = useLeadsStore((s) => s.overrides)
   const setStatus = useLeadsStore((s) => s.setStatus)
   const setNote = useLeadsStore((s) => s.setNote)
+  const deadLinks = useLeadsStore((s) => s.deadLinks)
+  const toggleDeadLink = useLeadsStore((s) => s.toggleDeadLink)
 
   const [search, setSearch] = useState('')
   const [trackFilter, setTrackFilter] = useState<TrackFilter>(initialTrack)
@@ -248,8 +252,10 @@ export function LeadsView({
             const st = statusOf(overrides, l.id)
             const open = expandedId === l.id
             const rtl = isArabicLead(l)
-            const work = workLinks(l)
-            const plan = contactPlan(l)
+            const isDead = (kind: string) => !!deadLinks[`${l.id}|${kind}`]
+            const work = workLinks(l, isDead)
+            const plan = contactPlan(l, isDead)
+            const live = work.find((w) => !w.dead) ?? work[0]
             return (
               <div key={l.id}>
                 <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 transition-colors hover:bg-white/[0.03]">
@@ -267,7 +273,9 @@ export function LeadsView({
                       <span className="block truncate text-xs text-white/40">
                         {l.niche} · {l.loc}
                         {l.competitor ? ` · vs ${l.competitor}` : ''}
-                        <span className="text-emerald-300/80"> · Best: {plan[0]?.label}</span>
+                        {plan.length > 0 && (
+                          <span className="text-emerald-300/80"> · Best: {plan[0].label}</span>
+                        )}
                       </span>
                     </span>
                   </button>
@@ -306,10 +314,10 @@ export function LeadsView({
 
                   <span className="flex w-[112px] items-center justify-end gap-1">
                     <a
-                      href={work[0].href}
+                      href={live.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      title={`Their work: ${work[0].label}`}
+                      title={`Their work: ${live.label}${live.dead ? ' (marked dead — all links dead)' : ''}`}
                       className="rounded-md border border-white/10 p-1.5 text-white/60 transition-colors hover:border-sky-400/50 hover:text-sky-300"
                     >
                       <Eye className="h-3.5 w-3.5" />
@@ -348,19 +356,43 @@ export function LeadsView({
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {work.map((w) => (
-                          <a
+                          <div
                             key={w.label}
-                            href={w.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title={w.hint ?? w.label}
-                            className="flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] text-white/70 transition-colors hover:border-sky-400/50 hover:text-sky-300"
+                            className={`flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] transition-colors ${
+                              w.dead
+                                ? 'border-white/10 bg-transparent text-white/30'
+                                : 'border-white/10 bg-white/[0.04] text-white/70 hover:border-sky-400/50 hover:text-sky-300'
+                            }`}
                           >
-                            <ExternalLink className="h-3 w-3" /> {w.label}
-                          </a>
+                            {w.dead ? (
+                              <span className="flex items-center gap-1 line-through decoration-white/30" title="Marked dead — skipped by the eye icon">
+                                <X className="h-3 w-3" /> {w.label}
+                              </span>
+                            ) : (
+                              <a
+                                href={w.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={w.hint ?? w.label}
+                                className="flex items-center gap-1"
+                              >
+                                <ExternalLink className="h-3 w-3" /> {w.label}
+                              </a>
+                            )}
+                            <button
+                              onClick={() => toggleDeadLink(`${l.id}|${w.kind}`, !w.dead)}
+                              title={w.dead ? 'Actually exists — restore' : 'Page doesn’t exist — mark it dead'}
+                              className="text-white/35 transition-colors hover:text-red-300"
+                            >
+                              {w.dead ? <RotateCcw className="h-3 w-3" /> : <X className="h-3 w-3" />}
+                            </button>
+                          </div>
                         ))}
                       </div>
-                      {work[0].hint && <p className="mt-1 text-[11px] text-white/35">{work[0].hint}</p>}
+                      <p className="mt-1 text-[11px] text-white/35">
+                        {work[0].hint ?? 'Find their current page on Maps/Google, then paste the new link in Notes.'}
+                        {work.some((w) => w.dead) && ' Dead links sink to the end; the plan drops their channel.'}
+                      </p>
                     </div>
 
                     {/* Best way to contact */}
@@ -393,6 +425,21 @@ export function LeadsView({
                             <span className="text-[11px] text-white/40">{c.why}</span>
                           </div>
                         ))}
+                        {plan.length === 0 && (
+                          <div className="rounded-md border border-red-400/30 bg-red-500/10 px-3 py-2 text-[11px] leading-relaxed text-red-200">
+                            No live channel left — the page is gone and there’s no number. Search Google once for
+                            their current page; if nothing turns up, the business likely closed:
+                            <button
+                              onClick={() => {
+                                setStatus(l.id, 'dead')
+                                toast({ title: 'Marked Dead', description: `${l.name} — pool stays honest.` })
+                              }}
+                              className="ml-2 rounded border border-red-400/40 px-2 py-0.5 font-medium text-red-200 transition-colors hover:bg-red-500/20"
+                            >
+                              Mark lead Dead
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
 
